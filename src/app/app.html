@@ -1,0 +1,1099 @@
+<main class="app-shell">
+  <header class="topbar">
+    <button class="brand" (click)="currentStep.set(0)" aria-label="Raumgefühl Startseite">
+      <span class="brand-mark"><span></span></span
+      ><span><strong>RAUMGEFÜHL</strong><small>BADMANUFAKTUR</small></span>
+    </button>
+    <nav class="progress" aria-label="Planungsfortschritt">
+      @for (step of steps; track step; let i = $index) {
+        <button
+          class="progress-step"
+          [class.active]="i === currentStep()"
+          [class.done]="i < currentStep()"
+          [disabled]="i > currentStep() + 1"
+          (click)="goTo(i)"
+        >
+          <span class="step-dot">{{ i < currentStep() ? '✓' : i + 1 }}</span
+          ><span class="step-name">{{ step }}</span>
+        </button>
+      }
+    </nav>
+    <div class="header-actions">
+      <span class="percent">{{ progress() }}%</span
+      ><button class="save-button" (click)="save()">
+        <svg viewBox="0 0 24 24">
+          <path d="M19 21 12 16l-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg
+        >{{ saved() ? 'Gespeichert' : 'Entwurf sichern' }}
+      </button>
+    </div>
+  </header>
+
+  @if (currentStep() === 0) {
+    <section class="experience feeling-step">
+      <div class="intro-panel">
+        <div class="step-label"><span>01</span><i></i><span>06</span></div>
+        <p class="overline">Beginnen wir nicht mit Produkten</p>
+        <h1>Wie soll sich Ihr neues Bad <em>anfühlen?</em></h1>
+        <p class="lead">
+          Wählen Sie intuitiv die Welt, die zu Ihnen passt. Um Maße und Details kümmern wir uns
+          danach gemeinsam.
+        </p>
+        <div class="mood-list">
+          @for (mood of moods; track mood.id; let i = $index) {
+            <button
+              class="mood-card"
+              [class.selected]="plan().mood === mood.id"
+              (click)="selectMood(mood.id)"
+            >
+              <span class="mood-index">0{{ i + 1 }}</span
+              ><span class="mood-image" [style.background-image]="'url(' + mood.image + ')'"></span
+              ><span class="mood-copy"
+                ><small>{{ mood.eyebrow }}</small
+                ><strong>{{ mood.title }}</strong
+                ><span>{{ mood.description }}</span></span
+              ><span class="mood-check">✓</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="visual-stage">
+        <div
+          class="room-image"
+          [style.background-image]="'url(' + selectedMood().image + ')'"
+        ></div>
+        <div class="image-shade"></div>
+        <div class="stage-top">
+          <span class="live-pill"><i></i> Interaktive Badwelt</span>
+          <div class="view-switch">
+            <button class="active">Entdecken</button><button (click)="next()">Planen</button>
+          </div>
+        </div>
+        <div class="room-caption">
+          <p>Ihre Auswahl</p>
+          <h2>{{ selectedMood().title }}</h2>
+          <span>{{ selectedMood().temperature }} · Naturstein · Nussbaum</span>
+        </div>
+        <div class="discovery-hint"><span>↗</span> Klicken Sie auf ein Detail im Raum</div>
+        @for (product of activeProducts(); track product.id) {
+          <button
+            class="product-hotspot"
+            [class.active]="activeProduct()?.id === product.id"
+            [style.left]="product.x"
+            [style.top]="product.y"
+            (click)="activeProduct.set(product)"
+            [attr.aria-label]="product.name + ' ansehen'"
+          >
+            <span>+</span><i>{{ product.category }}</i>
+          </button>
+        }
+        @if (activeProduct(); as product) {
+          <aside class="product-drawer">
+            <button class="drawer-close" (click)="activeProduct.set(null)" aria-label="Schließen">
+              ×
+            </button>
+            <div class="drawer-counter">
+              DETAIL {{ activeProducts().indexOf(product) + 1 }} / {{ activeProducts().length }}
+            </div>
+            <p class="overline">{{ product.category }}</p>
+            <h3>{{ product.name }}</h3>
+            <h4>{{ product.claim }}</h4>
+            <p>{{ product.description }}</p>
+            <div class="product-feature"><span>✦</span>{{ product.feature }}</div>
+            <div class="drawer-price">
+              <span
+                ><small>Orientierungspreis</small><strong>{{ product.price }}</strong></span
+              ><button (click)="selectProduct(product)">{{ product.action }} <b>+</b></button>
+            </div>
+            <button class="drawer-more">Produktdetails ansehen <span>→</span></button>
+          </aside>
+        }
+        <div class="bottom-fade"></div>
+        <div class="stage-bottom">
+          <div class="selection-summary">
+            <span class="mini-swatch"></span
+            ><span
+              ><small>Gewählte Badwelt</small><strong>{{ selectedMood().title }}</strong></span
+            >
+          </div>
+          <button class="primary-cta" (click)="next()">
+            <span>Weiter zum Raum</span><small>ca. 2 Minuten</small
+            ><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <section class="config-shell">
+      <aside class="summary-rail">
+        <div
+          class="rail-image"
+          [style.background-image]="
+            'linear-gradient(0deg,rgba(20,28,25,.35),transparent),url(' + selectedMood().image + ')'
+          "
+        >
+          <div class="rail-badge">{{ selectedMood().title }}</div>
+        </div>
+        <div class="rail-content">
+          <p class="overline">Ihre Planung</p>
+          <h3>Ein Bad, das zu Ihnen passt.</h3>
+          <dl>
+            <div>
+              <dt>Raum</dt>
+              <dd>{{ area() }} m²</dd>
+            </div>
+            <div>
+              <dt>Dusche</dt>
+              <dd>
+                {{
+                  plan().equipment.shower === 'walkin'
+                    ? 'Walk-in'
+                    : plan().equipment.shower === 'cabin'
+                      ? 'Glaskabine'
+                      : 'Kombination'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Waschtisch</dt>
+              <dd>
+                {{
+                  plan().equipment.vanity === 'double'
+                    ? 'Doppel'
+                    : plan().equipment.vanity === 'single'
+                      ? '90 cm'
+                      : '60 cm'
+                }}
+              </dd>
+            </div>
+            <div class="price">
+              <dt>Aktuelle Schätzung</dt>
+              <dd>{{ formatPrice(priceRange().min) }} – {{ formatPrice(priceRange().max) }}</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="rail-tip">
+          <span>✦</span>
+          <p>
+            <strong>Gut zu wissen</strong>Ihre Auswahl wird automatisch auf Plausibilität geprüft.
+          </p>
+        </div>
+      </aside>
+
+      <div class="config-main">
+        @if (currentStep() === 1) {
+          <div class="config-page room-page">
+            <div class="page-heading">
+              <p class="overline">Schritt 02 · Ihr Raum</p>
+              <h1>Zeigen Sie uns, womit wir <em>arbeiten dürfen.</em></h1>
+              <p>
+                Ungefähre Maße reichen fürs Erste völlig aus. Später prüfen wir alles professionell
+                vor Ort.
+              </p>
+            </div>
+            <div class="mode-cards">
+              <button
+                [class.selected]="plan().room.mode === 'measure'"
+                (click)="patchRoom({ mode: 'measure' })"
+              >
+                <span class="mode-icon">⌗</span><strong>Maße eingeben</strong
+                ><small>Schnell & direkt</small><i>Empfohlen</i></button
+              ><button
+                [class.selected]="plan().room.mode === 'photo'"
+                (click)="patchRoom({ mode: 'photo' })"
+              >
+                <span class="mode-icon">▣</span><strong>Fotos hochladen</strong
+                ><small>KI-Analyse vorbereiten</small></button
+              ><button
+                [class.selected]="plan().room.mode === 'plan'"
+                (click)="patchRoom({ mode: 'plan' })"
+              >
+                <span class="mode-icon">⌑</span><strong>Grundriss nutzen</strong
+                ><small>PDF oder Bild</small>
+              </button>
+            </div>
+            @if (plan().room.mode === 'measure') {
+              <div class="planner-toolbar">
+                <div>
+                  <small>Raumform</small
+                  ><button
+                    [class.active]="plan().room.shape === 'rectangle'"
+                    (click)="setRoomShape('rectangle')"
+                  >
+                    ▭ Rechteck</button
+                  ><button
+                    [class.active]="plan().room.shape === 'lshape'"
+                    (click)="setRoomShape('lshape')"
+                  >
+                    ⌞ L-Form</button
+                  ><button
+                    [class.active]="plan().room.shape === 'niche'"
+                    (click)="setRoomShape('niche')"
+                  >
+                    ▱ Mit Nische
+                  </button>
+                </div>
+                <div class="planner-status"><i></i> Grundriss editierbar</div>
+              </div>
+              <div class="room-workspace advanced">
+                <div class="planner-sidebar">
+                  <div class="measure-form">
+                    <h3>Raummaße</h3>
+                    <p>Innenmaße von Wand zu Wand</p>
+                    <div class="measure-grid">
+                      <label
+                        >Länge
+                        <span
+                          ><input
+                            type="number"
+                            min="1.5"
+                            max="10"
+                            step=".1"
+                            [value]="plan().room.length"
+                            (input)="patchRoom({ length: numberValue($event) })"
+                          />
+                          m</span
+                        ></label
+                      ><label
+                        >Breite
+                        <span
+                          ><input
+                            type="number"
+                            min="1.2"
+                            max="10"
+                            step=".1"
+                            [value]="plan().room.width"
+                            (input)="patchRoom({ width: numberValue($event) })"
+                          />
+                          m</span
+                        ></label
+                      ><label
+                        >Raumhöhe
+                        <span
+                          ><input
+                            type="number"
+                            min="2"
+                            max="5"
+                            step=".1"
+                            [value]="plan().room.height"
+                            (input)="patchRoom({ height: numberValue($event) })"
+                          />
+                          m</span
+                        ></label
+                      >
+                    </div>
+                    @if (plan().room.shape === 'lshape') {
+                      <div class="lshape-measures">
+                        <p><span>⌞</span><strong>L-Schenkel bemaßen</strong></p>
+                        <label
+                          >Ausschnitt Breite
+                          <span
+                            ><input
+                              type="number"
+                              min="0.4"
+                              [max]="plan().room.length - 0.8"
+                              step=".1"
+                              [value]="plan().room.cutoutWidth"
+                              (input)="patchRoom({ cutoutWidth: numberValue($event) })"
+                            />
+                            m</span
+                          ></label
+                        ><label
+                          >Ausschnitt Tiefe
+                          <span
+                            ><input
+                              type="number"
+                              min="0.4"
+                              [max]="plan().room.width - 0.8"
+                              step=".1"
+                              [value]="plan().room.cutoutDepth"
+                              (input)="patchRoom({ cutoutDepth: numberValue($event) })"
+                            />
+                            m</span
+                          ></label
+                        >
+                      </div>
+                    }
+                    <div class="feature-toggles">
+                      <button
+                        [class.active]="plan().room.window"
+                        (click)="patchRoom({ window: !plan().room.window })"
+                      >
+                        <span>▤</span> Fenster
+                        <i>{{ plan().room.window ? 'Ja' : 'Nein' }}</i></button
+                      ><button
+                        [class.active]="plan().room.sloped"
+                        (click)="patchRoom({ sloped: !plan().room.sloped })"
+                      >
+                        <span>⌁</span> Dachschräge <i>{{ plan().room.sloped ? 'Ja' : 'Nein' }}</i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="object-palette">
+                    <small>Objekt hinzufügen</small>
+                    <div>
+                      <button (click)="addRoomObject('shower', 'Dusche', '⌜')">
+                        <span>⌜</span>Dusche</button
+                      ><button (click)="addRoomObject('bath', 'Wanne', '◡')">
+                        <span>◡</span>Wanne</button
+                      ><button (click)="addRoomObject('vanity', 'Waschtisch', '▬')">
+                        <span>▬</span>Waschtisch</button
+                      ><button (click)="addRoomObject('toilet', 'WC', '◒')"><span>◒</span>WC</button
+                      ><button (click)="addRoomObject('radiator', 'Heizkörper', '▥')">
+                        <span>▥</span>Heizkörper</button
+                      ><button (click)="addRoomObject('cabinet', 'Schrank', '▮')">
+                        <span>▮</span>Schrank</button
+                      ><button (click)="addRoomObject('door', 'Tür', '◜')"><span>◜</span>Tür</button
+                      ><button (click)="addRoomObject('window', 'Fenster', '═')">
+                        <span>═</span>Fenster
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="floorplan interactive">
+                  <div class="dimension top">{{ plan().room.length }} m</div>
+                  <div class="dimension side">{{ plan().room.width }} m</div>
+                  <div
+                    class="room-shape"
+                    [class.l-shape]="plan().room.shape === 'lshape'"
+                    [class.with-niche]="plan().room.shape === 'niche'"
+                    [style.clip-path]="plan().room.shape === 'lshape' ? lShapeClip() : null"
+                    [style.aspect-ratio]="plan().room.length + '/' + plan().room.width"
+                    (pointermove)="moveObject($event)"
+                    (pointerup)="stopObjectDrag()"
+                    (pointerleave)="stopObjectDrag()"
+                  >
+                    @if (plan().room.shape === 'lshape') {
+                      <span class="cutout-dimension horizontal"
+                        >{{ plan().room.cutoutWidth }} m</span
+                      ><span class="cutout-dimension vertical"
+                        >{{ plan().room.cutoutDepth }} m</span
+                      >
+                    }
+                    @for (item of plan().room.objects; track item.id) {
+                      @if (item.type !== 'window' || plan().room.window) {
+                        <button
+                          class="placed-object"
+                          [class.architectural]="item.type === 'door' || item.type === 'window'"
+                          [class.selected]="selectedObject() === item.id"
+                          [style.left.%]="item.x"
+                          [style.top.%]="item.y"
+                          [style.width.%]="(item.width / plan().room.length) * 100"
+                          [style.height.%]="(item.depth / plan().room.width) * 100"
+                          [style.transform]="
+                            'translate(-50%,-50%) rotate(' + item.rotation + 'deg)'
+                          "
+                          (pointerdown)="startObjectDrag($event, item.id)"
+                        >
+                          <span>{{ item.icon }}</span
+                          ><small
+                            >{{ item.label }}<i>{{ item.width }} × {{ item.depth }} m</i></small
+                          >
+                        </button>
+                      }
+                    }
+                    <span class="area-watermark"
+                      ><strong>{{ area() }}</strong> m²</span
+                    >
+                  </div>
+                  <div class="plan-actions">
+                    <span
+                      ><i></i> Maßstab 1:{{ plan().room.length > 5 ? '25' : '20' }} · Ziehen zum
+                      Verschieben</span
+                    ><button [disabled]="!selectedObject()" (click)="rotateSelected()">
+                      ↻ Drehen</button
+                    ><button [disabled]="!selectedObject()" (click)="removeSelected()">
+                      × Entfernen
+                    </button>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="upload-zone">
+                <span>{{ plan().room.mode === 'photo' ? '▧' : '⌑' }}</span>
+                <h3>
+                  {{
+                    plan().room.mode === 'photo'
+                      ? 'Raumfotos hier ablegen'
+                      : 'Grundriss hier ablegen'
+                  }}
+                </h3>
+                <p>JPG, PNG oder PDF · maximal 20 MB</p>
+                <button>Datei auswählen</button
+                ><small>Die Upload-Funktion wird beim Backend-Anschluss aktiviert.</small>
+              </div>
+            }
+          </div>
+        }
+
+        @if (currentStep() === 2) {
+          <div class="config-page">
+            <div class="page-heading">
+              <p class="overline">Schritt 03 · Ausstattung</p>
+              <h1>Was darf in Ihrem Bad <em>nicht fehlen?</em></h1>
+              <p>
+                Wir zeigen nur Lösungen, die zu Ihrem Raum und Ihren bisherigen Entscheidungen
+                passen.
+              </p>
+            </div>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>01</span>
+                <div>
+                  <h3>Duscherlebnis</h3>
+                  <p>Was passt am besten zu Ihrem Alltag?</p>
+                </div>
+              </div>
+              <div class="product-grid three">
+                @for (item of showers; track item.id) {
+                  <button
+                    class="product-card"
+                    [class.selected]="plan().equipment.shower === item.id"
+                    (click)="patchEquipment({ shower: item.id })"
+                  >
+                    <span class="product-icon">{{ item.icon }}</span
+                    ><strong>{{ item.title }}</strong
+                    ><small>{{ item.text }}</small
+                    ><i>ab {{ formatPrice(item.price) }}</i
+                    ><b>✓</b>
+                  </button>
+                }
+              </div>
+              <div class="size-selector">
+                <small>Grundmaß der Dusche</small>
+                @for (
+                  size of [
+                    { id: '90x90', label: '90 × 90', w: 0.9, d: 0.9 },
+                    { id: '100x90', label: '100 × 90', w: 1, d: 0.9 },
+                    { id: '100x100', label: '100 × 100', w: 1, d: 1 },
+                    { id: '120x100', label: '120 × 100', w: 1.2, d: 1 },
+                  ];
+                  track size.id
+                ) {
+                  <button
+                    [class.active]="plan().equipment.showerSize === size.id"
+                    (click)="selectSize('shower', size.id, size.w, size.d)"
+                  >
+                    {{ size.label }} cm
+                  </button>
+                }
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>02</span>
+                <div>
+                  <h3>Waschtisch</h3>
+                  <p>Ihr täglicher Lieblingsplatz.</p>
+                </div>
+              </div>
+              <div class="product-grid three">
+                @for (item of vanities; track item.id) {
+                  <button
+                    class="product-card"
+                    [class.selected]="plan().equipment.vanity === item.id"
+                    (click)="patchEquipment({ vanity: item.id })"
+                  >
+                    <span class="product-icon vanity">{{ item.icon }}</span
+                    ><strong>{{ item.title }}</strong
+                    ><small>{{ item.text }}</small
+                    ><i>ab {{ formatPrice(item.price) }}</i
+                    ><b>✓</b>
+                  </button>
+                }
+              </div>
+              <div class="size-selector">
+                <small>Breite des Waschtischs</small>
+                @for (
+                  size of [
+                    { id: '60x45', label: 'Klein · 60', w: 0.6, d: 0.45 },
+                    { id: '80x48', label: 'Mittel · 80', w: 0.8, d: 0.48 },
+                    { id: '100x50', label: 'Groß · 100', w: 1, d: 0.5 },
+                    { id: '140x52', label: 'Doppel · 140', w: 1.4, d: 0.52 },
+                  ];
+                  track size.id
+                ) {
+                  <button
+                    [class.active]="plan().equipment.vanitySize === size.id"
+                    (click)="selectSize('vanity', size.id, size.w, size.d)"
+                  >
+                    {{ size.label }} cm
+                  </button>
+                }
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>03</span>
+                <div>
+                  <h3>WC-Komfort</h3>
+                  <p>Technik, die man im Alltag wirklich merkt.</p>
+                </div>
+              </div>
+              <div class="product-grid three">
+                <button
+                  class="product-card compact"
+                  [class.selected]="plan().equipment.toilet === 'wall'"
+                  (click)="patchEquipment({ toilet: 'wall' })"
+                >
+                  <span class="product-icon">◒</span><strong>Wand-WC</strong
+                  ><small>Bewährt, kompakt und leicht zu reinigen</small><i>ab 1.250 €</i
+                  ><b>✓</b></button
+                ><button
+                  class="product-card compact"
+                  [class.selected]="plan().equipment.toilet === 'rimless'"
+                  (click)="patchEquipment({ toilet: 'rimless' })"
+                >
+                  <span class="product-icon">◓</span><strong>Spülrandlos</strong
+                  ><small>Hygienisch mit optimierter Spülung</small><i>ab 1.900 €</i
+                  ><b>✓</b></button
+                ><button
+                  class="product-card compact"
+                  [class.selected]="plan().equipment.toilet === 'shower'"
+                  (click)="patchEquipment({ toilet: 'shower' })"
+                >
+                  <span class="product-icon">◉</span><strong>Dusch-WC</strong
+                  ><small>Wärme, Reinigung und maximaler Komfort</small><i>ab 4.300 €</i><b>✓</b>
+                </button>
+              </div>
+            </section>
+            <button
+              class="wide-option"
+              [class.selected]="plan().equipment.bath"
+              (click)="patchEquipment({ bath: !plan().equipment.bath })"
+            >
+              <span class="option-visual">◡</span
+              ><span
+                ><small>Zusätzlicher Wunsch</small><strong>Freistehende Badewanne</strong
+                ><i>Ein Ort zum Abschalten · ab 6.200 €</i></span
+              ><b>{{ plan().equipment.bath ? '✓ Ausgewählt' : '+ Hinzufügen' }}</b>
+            </button>
+            @if (plan().equipment.bath) {
+              <div class="size-selector bath-sizes">
+                <small>Grundmaß der Badewanne</small>
+                @for (
+                  size of [
+                    { id: '160x70', label: '160 × 70', w: 1.6, d: 0.7 },
+                    { id: '170x70', label: '170 × 70', w: 1.7, d: 0.7 },
+                    { id: '170x75', label: '170 × 75', w: 1.7, d: 0.75 },
+                  ];
+                  track size.id
+                ) {
+                  <button
+                    [class.active]="plan().equipment.bathSize === size.id"
+                    (click)="selectSize('bath', size.id, size.w, size.d)"
+                  >
+                    {{ size.label }} cm
+                  </button>
+                }
+              </div>
+            }
+            <div class="smart-note" [class.warning]="area() < 6 && plan().equipment.bath">
+              <span>✦</span>
+              <p><strong>Planungscheck</strong>{{ roomWarning() }}</p>
+            </div>
+          </div>
+        }
+
+        @if (currentStep() === 3) {
+          <div class="config-page">
+            <div class="page-heading">
+              <p class="overline">Schritt 04 · Details</p>
+              <h1>Die Details machen es <em>zu Ihrem Bad.</em></h1>
+              <p>
+                Materialien und Komfortfunktionen geben der gewählten Badwelt ihren persönlichen
+                Charakter.
+              </p>
+            </div>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>01</span>
+                <div>
+                  <h3>Armaturen</h3>
+                  <p>Der Schmuck Ihres Badezimmers.</p>
+                </div>
+              </div>
+              <div class="swatch-grid">
+                @for (
+                  item of [
+                    { id: 'black', name: 'Mattschwarz', color: '#222623' },
+                    { id: 'bronze', name: 'Gebürstete Bronze', color: '#99734b' },
+                    { id: 'chrome', name: 'Soft Chrome', color: '#b8baba' },
+                  ];
+                  track item.id
+                ) {
+                  <button
+                    [class.selected]="plan().details.fittings === item.id"
+                    (click)="patchDetails({ fittings: item.id })"
+                  >
+                    <i [style.background]="item.color"></i><span>{{ item.name }}</span
+                    ><b>✓</b>
+                  </button>
+                }
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>02</span>
+                <div>
+                  <h3>Oberflächen</h3>
+                  <p>Die Bühne für Ihre Badwelt.</p>
+                </div>
+              </div>
+              <div class="material-grid">
+                <button
+                  [class.selected]="plan().details.tiles === 'large'"
+                  (click)="patchDetails({ tiles: 'large' })"
+                >
+                  <span class="material limestone"></span><strong>Großformat Stein</strong
+                  ><small>Ruhig & fugenarm</small></button
+                ><button
+                  [class.selected]="plan().details.tiles === 'natural'"
+                  (click)="patchDetails({ tiles: 'natural' })"
+                >
+                  <span class="material travertine"></span><strong>Naturstein</strong
+                  ><small>Einzigartig & charaktervoll</small></button
+                ><button
+                  [class.selected]="plan().details.tiles === 'classic'"
+                  (click)="patchDetails({ tiles: 'classic' })"
+                >
+                  <span class="material classic"></span><strong>Keramik</strong
+                  ><small>Pflegeleicht & zeitlos</small>
+                </button>
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>03</span>
+                <div>
+                  <h3>Komfort</h3>
+                  <p>Kleine Dinge, die jeden Tag besser machen.</p>
+                </div>
+              </div>
+              <div class="comfort-list">
+                <button
+                  [class.selected]="plan().details.heating"
+                  (click)="patchDetails({ heating: !plan().details.heating })"
+                >
+                  <span>≈</span>
+                  <div>
+                    <strong>Fußbodenheizung</strong><small>Warme Füße vom ersten Schritt an</small>
+                  </div>
+                  <i>+ 1.750 €</i><b></b></button
+                ><button
+                  [class.selected]="plan().details.lighting"
+                  (click)="patchDetails({ lighting: !plan().details.lighting })"
+                >
+                  <span>☼</span>
+                  <div>
+                    <strong>Lichtkonzept</strong><small>Indirekt, dimmbar und atmosphärisch</small>
+                  </div>
+                  <i>+ 1.450 €</i><b></b></button
+                ><button
+                  [class.selected]="plan().details.storage"
+                  (click)="patchDetails({ storage: !plan().details.storage })"
+                >
+                  <span>▥</span>
+                  <div><strong>Stauraum nach Maß</strong><small>Unsichtbar aufgeräumt</small></div>
+                  <i>+ 2.300 €</i><b></b>
+                </button>
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>04</span>
+                <div>
+                  <h3>Spiegel & Stauraum</h3>
+                  <p>Gutes Licht genau dort, wo Sie es brauchen.</p>
+                </div>
+              </div>
+              <div class="product-grid four mirror-options">
+                <button
+                  class="product-card compact"
+                  [class.selected]="plan().details.mirror === 'none'"
+                  (click)="patchDetails({ mirror: 'none' })"
+                >
+                  <span class="product-icon">×</span><strong>Kein Spiegel</strong
+                  ><small>Wird separat oder später gewählt</small><i>ohne Aufpreis</i><b>✓</b>
+                </button>
+                <button
+                  class="product-card compact"
+                  [class.selected]="plan().details.mirror === 'simple'"
+                  (click)="patchDetails({ mirror: 'simple' })"
+                >
+                  <span class="product-icon">○</span><strong>Designspiegel</strong
+                  ><small>Puristisch und zeitlos</small><i>+ 450 €</i><b>✓</b></button
+                ><button
+                  class="product-card compact"
+                  [class.selected]="plan().details.mirror === 'light'"
+                  (click)="patchDetails({ mirror: 'light' })"
+                >
+                  <span class="product-icon">◉</span><strong>Lichtspiegel</strong
+                  ><small>Blendfrei und dimmbar</small><i>+ 950 €</i><b>✓</b></button
+                ><button
+                  class="product-card compact"
+                  [class.selected]="plan().details.mirror === 'cabinet'"
+                  (click)="patchDetails({ mirror: 'cabinet' })"
+                >
+                  <span class="product-icon">▣</span><strong>Spiegelschrank</strong
+                  ><small>Steckdosen und Stauraum inklusive</small><i>+ 1.800 €</i><b>✓</b>
+                </button>
+              </div>
+            </section>
+            <section class="choice-section">
+              <div class="section-title">
+                <span>05</span>
+                <div>
+                  <h3>Besondere Extras</h3>
+                  <p>Für ein Bad, das länger begeistert.</p>
+                </div>
+              </div>
+              <div class="comfort-list expanded">
+                <button
+                  [class.selected]="plan().details.towelRail"
+                  (click)="patchDetails({ towelRail: !plan().details.towelRail })"
+                >
+                  <span>♨</span>
+                  <div>
+                    <strong>Handtuchwärmer</strong><small>Trocken und angenehm vorgewärmt</small>
+                  </div>
+                  <i>+ 950 €</i><b></b></button
+                ><button
+                  [class.selected]="plan().details.niches"
+                  (click)="patchDetails({ niches: !plan().details.niches })"
+                >
+                  <span>□</span>
+                  <div>
+                    <strong>Beleuchtete Nischen</strong
+                    ><small>Stauraum wird zum Designobjekt</small>
+                  </div>
+                  <i>+ 1.250 €</i><b></b></button
+                ><button
+                  [class.selected]="plan().details.smart"
+                  (click)="patchDetails({ smart: !plan().details.smart })"
+                >
+                  <span>⌁</span>
+                  <div>
+                    <strong>Smart-Bad Paket</strong><small>Licht, Wärme und Musik per Szene</small>
+                  </div>
+                  <i>+ 2.100 €</i><b></b>
+                </button>
+              </div>
+            </section>
+          </div>
+        }
+
+        @if (currentStep() === 4) {
+          <div class="config-page budget-page">
+            <div class="page-heading">
+              <p class="overline">Schritt 05 · Budget</p>
+              <h1>Was ist Ihnen Ihr neues <em>Raumgefühl wert?</em></h1>
+              <p>
+                Keine Lockpreise: Sie erhalten eine realistische Spanne inklusive Material, Planung
+                und Montage.
+              </p>
+            </div>
+            <div class="budget-options">
+              @for (item of budgetOptions(); track item.id) {
+                <button
+                  [class.selected]="plan().budget === item.id"
+                  (click)="patch({ budget: item.id })"
+                >
+                  <span></span><small>{{ item.text }}</small
+                  ><strong>{{ item.title }}</strong
+                  ><i>{{ item.range }}</i>
+                  <ul>
+                    <li>✓ {{ item.material }}</li>
+                    <li>✓ {{ item.planning }}</li>
+                  </ul>
+                  <b>✓</b>
+                </button>
+              }
+            </div>
+            <div class="estimate-card">
+              <div>
+                <p>
+                  Ihre aktuelle Planung ·
+                  {{
+                    plan().budget === 'smart'
+                      ? 'Smart geplant'
+                      : plan().budget === 'signature'
+                        ? 'Signature Bad'
+                        : 'Komfort & Design'
+                  }}
+                </p>
+                <h2>
+                  {{ formatPrice(priceRange().min) }} <span>bis</span>
+                  {{ formatPrice(priceRange().max) }}
+                </h2>
+                <small
+                  >Die Auswahl der Qualitätsklasse verändert Materialien, Individualisierung und
+                  Kalkulation direkt.</small
+                >
+              </div>
+              <div class="estimate-ring">
+                <span>{{ area() }}<small>m²</small></span>
+              </div>
+              <ul>
+                <li><span>✓</span> Demontage & fachgerechte Entsorgung</li>
+                <li><span>✓</span> Sanitär- und Elektroinstallation</li>
+                <li><span>✓</span> Gewählte Ausstattung & Oberflächen</li>
+                <li><span>✓</span> Koordination aller Gewerke</li>
+              </ul>
+            </div>
+            <p class="price-disclaimer">
+              Die finale Kalkulation erfolgt nach Aufmaß und persönlicher Beratung. Bis dahin bleibt
+              alles unverbindlich und kostenlos.
+            </p>
+          </div>
+        }
+
+        @if (currentStep() === 5) {
+          <div class="config-page result-page">
+            <div class="result-kicker"><span>✦</span> Ihre persönliche Badidee ist bereit</div>
+            <div class="result-hero">
+              <div
+                class="result-image"
+                [style.background-image]="'url(' + selectedMood().image + ')'"
+              ></div>
+              <div class="result-overlay">
+                <p>Konzept 01 · {{ selectedMood().temperature }}</p>
+                <h1>{{ selectedMood().title }}</h1>
+                <span>Für {{ area() }} m² voller neuer Lieblingsmomente</span>
+              </div>
+            </div>
+            <div class="result-grid">
+              <div class="result-copy">
+                <p class="overline">
+                  Ihr persönliches {{ plan().budget === 'signature' ? 'Signature-' : '' }}Konzept
+                </p>
+                <h2>Ein Rückzugsort mit Ruhe, Wärme und klarer Haltung.</h2>
+                <p>
+                  Ihre Auswahl verbindet {{ selectedMood().title }} mit einer
+                  {{
+                    plan().equipment.shower === 'walkin'
+                      ? 'großzügigen Walk-in-Dusche'
+                      : 'kompakten Duschlösung'
+                  }},
+                  {{
+                    plan().details.fittings === 'black' ? 'markanten dunklen' : 'sanft schimmernden'
+                  }}
+                  Armaturen und
+                  {{
+                    plan().details.tiles === 'natural'
+                      ? 'echtem Naturstein'
+                      : 'ruhigen, pflegeleichten Oberflächen'
+                  }}.
+                </p>
+                <div class="result-tags">
+                  <span
+                    >{{ area() }} m² ·
+                    {{
+                      plan().room.shape === 'lshape'
+                        ? 'L-Form'
+                        : plan().room.shape === 'niche'
+                          ? 'mit Nische'
+                          : 'rechteckig'
+                    }}</span
+                  ><span>{{ plan().room.objects.length }} platzierte Objekte</span
+                  ><span>{{
+                    plan().equipment.vanity === 'double' ? 'Doppelwaschtisch' : 'Waschtisch'
+                  }}</span
+                  ><span>{{ plan().equipment.toilet === 'shower' ? 'Dusch-WC' : 'Wand-WC' }}</span
+                  ><span>{{
+                    plan().details.heating ? 'Fußbodenheizung' : 'Klassische Heizung'
+                  }}</span
+                  ><span>{{ plan().details.lighting ? 'Lichtkonzept' : 'Basislicht' }}</span>
+                </div>
+              </div>
+              <div class="result-price">
+                <small
+                  >Erste Kostenspanne ·
+                  {{
+                    plan().budget === 'smart'
+                      ? 'Smart'
+                      : plan().budget === 'signature'
+                        ? 'Signature'
+                        : 'Komfort'
+                  }}</small
+                ><strong
+                  >{{ formatPrice(priceRange().min) }} –<br />{{
+                    formatPrice(priceRange().max)
+                  }}</strong
+                >
+                <p>inkl. Planung, Material und Montage</p>
+                <button>Persönliche Beratung anfragen <span>→</span></button
+                ><i>Kostenlos & unverbindlich</i>
+              </div>
+            </div>
+            <div class="planning-dossier">
+              <div class="dossier-head">
+                <div>
+                  <p class="overline">Planungsdossier</p>
+                  <h3>Ihre Auswahl auf einen Blick</h3>
+                </div>
+                <button>Exposé als PDF <span>↓</span></button>
+              </div>
+              <div class="dossier-grid">
+                <article>
+                  <span>01</span>
+                  <div>
+                    <small>Raum & Grundriss</small
+                    ><strong
+                      >{{ area() }} m² · {{ plan().room.length }} ×
+                      {{ plan().room.width }} m</strong
+                    >
+                    <p>
+                      {{
+                        plan().room.shape === 'lshape'
+                          ? 'L-förmiger Grundriss'
+                          : plan().room.shape === 'niche'
+                            ? 'Rechteck mit Nische'
+                            : 'Rechteckiger Grundriss'
+                      }}
+                      · {{ plan().room.window ? 'mit Fenster' : 'ohne Fenster' }} ·
+                      {{ plan().room.objects.length }} Objekte platziert
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span>02</span>
+                  <div>
+                    <small>Sanitärausstattung</small
+                    ><strong
+                      >{{
+                        plan().equipment.shower === 'walkin'
+                          ? 'Walk-in-Dusche'
+                          : plan().equipment.shower === 'cabin'
+                            ? 'Glaskabine'
+                            : 'Duschwanne'
+                      }}
+                      {{ plan().equipment.bath ? ' + Badewanne' : '' }}</strong
+                    >
+                    <p>
+                      {{
+                        plan().equipment.vanity === 'double'
+                          ? 'Doppelwaschtisch 140 cm'
+                          : plan().equipment.vanity === 'single'
+                            ? 'Waschtisch 90 cm'
+                            : 'Kompaktwaschtisch 60 cm'
+                      }}
+                      ·
+                      {{
+                        plan().equipment.toilet === 'shower'
+                          ? 'Dusch-WC'
+                          : plan().equipment.toilet === 'rimless'
+                            ? 'spülrandloses WC'
+                            : 'Wand-WC'
+                      }}
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span>03</span>
+                  <div>
+                    <small>Material & Charakter</small
+                    ><strong
+                      >{{
+                        plan().details.tiles === 'natural'
+                          ? 'Naturstein'
+                          : plan().details.tiles === 'large'
+                            ? 'Großformat Stein'
+                            : 'Keramik'
+                      }}
+                      ·
+                      {{
+                        plan().details.fittings === 'black'
+                          ? 'Mattschwarz'
+                          : plan().details.fittings === 'bronze'
+                            ? 'Bronze'
+                            : 'Soft Chrome'
+                      }}</strong
+                    >
+                    <p>
+                      {{
+                        plan().details.mirror === 'cabinet'
+                          ? 'Spiegelschrank'
+                          : plan().details.mirror === 'light'
+                            ? 'Lichtspiegel'
+                            : plan().details.mirror === 'simple'
+                              ? 'Designspiegel'
+                              : 'ohne Spiegel'
+                      }}
+                      · Qualitätsklasse
+                      {{
+                        plan().budget === 'smart'
+                          ? 'Smart'
+                          : plan().budget === 'signature'
+                            ? 'Signature'
+                            : 'Komfort'
+                      }}
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span>04</span>
+                  <div>
+                    <small>Komfortpaket</small
+                    ><strong
+                      >{{
+                        (plan().details.heating ? 1 : 0) +
+                          (plan().details.lighting ? 1 : 0) +
+                          (plan().details.storage ? 1 : 0) +
+                          (plan().details.towelRail ? 1 : 0) +
+                          (plan().details.niches ? 1 : 0) +
+                          (plan().details.smart ? 1 : 0)
+                      }}
+                      Extras ausgewählt</strong
+                    >
+                    <p>
+                      {{ plan().details.heating ? 'Fußbodenheizung · ' : ''
+                      }}{{ plan().details.lighting ? 'Lichtkonzept · ' : ''
+                      }}{{ plan().details.niches ? 'Nischen · ' : ''
+                      }}{{ plan().details.smart ? 'Smart-Bad' : 'klassische Steuerung' }}
+                    </p>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div class="next-steps">
+              <p class="overline">So geht es weiter</p>
+              <div>
+                <article>
+                  <span>01</span><strong>Kennenlernen</strong>
+                  <p>Wir sprechen persönlich über Ihre Wünsche.</p>
+                </article>
+                <article>
+                  <span>02</span><strong>Aufmaß vor Ort</strong>
+                  <p>Wir prüfen Maße und technische Details.</p>
+                </article>
+                <article>
+                  <span>03</span><strong>Ihr Angebot</strong>
+                  <p>Transparent kalkuliert und verbindlich.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+        }
+
+        <footer class="config-footer">
+          <button class="back-button" (click)="back()"><span>←</span> Zurück</button>
+          <div>
+            <span>Alle Angaben können später geändert werden.</span>
+            @if (currentStep() < 5) {
+              <button class="next-button" (click)="next()">
+                <span>{{
+                  currentStep() === 4
+                    ? 'Mein Ergebnis ansehen'
+                    : 'Weiter zu ' + steps[currentStep() + 1]
+                }}</span
+                ><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+              </button>
+            } @else {
+              <button class="outline-button" (click)="reset()">Neue Planung starten</button>
+            }
+          </div>
+        </footer>
+      </div>
+    </section>
+  }
+</main>
